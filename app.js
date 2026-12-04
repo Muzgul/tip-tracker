@@ -103,14 +103,14 @@
     if (kind === 'week') { from = new Date(now); from.setDate(now.getDate() - ((now.getDay() + 6) % 7)); }
     else if (kind === 'month') from = new Date(now.getFullYear(), now.getMonth(), 1);
     else if (kind === 'year') from = new Date(now.getFullYear(), 0, 1);
-    else return { from: $('r-from').value || '0000-01-01', to: $('r-to').value || '9999-12-31' };
+    else return { from: $('r-from').value || '0000-01-01', to: $('r-to').value || '9999-12-31', open: !$('r-from').value || !$('r-to').value };
     if (kind !== 'custom') to = kind === 'week' ? new Date(from.getFullYear(), from.getMonth(), from.getDate() + 6)
       : kind === 'month' ? new Date(now.getFullYear(), now.getMonth() + 1, 0) : new Date(now.getFullYear(), 11, 31);
     return { from: iso(from), to: iso(to) };
   }
   function sum(list) {
-    var t = { n: list.length, pay: 0, tips: 0, cash: 0, card: 0 };
-    list.forEach(function (x) { t.pay += x.pay; t.tips += x.tips; if (x.method === 'card') t.card += x.tips; else if (x.method === 'cash') t.cash += x.tips; });
+    var t = { n: list.length, pay: 0, tips: 0, cash: 0, card: 0, mixed: 0 };
+    list.forEach(function (x) { t.pay += x.pay; t.tips += x.tips; t[x.method === 'card' ? 'card' : x.method === 'mixed' ? 'mixed' : 'cash'] += x.tips; });
     return t;
   }
   function weekStart(s) { var d = parse(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); }
@@ -119,10 +119,10 @@
     var r = range();
     var list = db.entries.filter(function (x) { return x.date >= r.from && x.date <= r.to; });
     var t = sum(list);
-    $('rangeLabel').textContent = seg($('rangeSeg')) === 'custom' && (!$('r-from').value || !$('r-to').value)
-      ? 'Pick a start and end date.' : fmtDate(r.from) + ' to ' + fmtDate(r.to);
+    $('rangeLabel').textContent = r.open
+      ? 'Pick a start and end date (an empty one means no limit on that side).' : fmtDate(r.from) + ' to ' + fmtDate(r.to);
     $('stats').innerHTML = [['Total earned', t.pay + t.tips], ['Pay', t.pay], ['Tips', t.tips], ['Services', null, t.n],
-      ['Cash tips', t.cash], ['Card tips', t.card]].map(function (s) {
+      ['Cash tips', t.cash], ['Card tips', t.card]].concat(t.mixed ? [['Tips, cash and card', t.mixed]] : []).map(function (s) {
       return '<div class="stat"><b>' + (s[1] === null ? s[2] : money(s[1])) + '</b><span>' + s[0] + '</span></div>';
     }).join('');
     var by = $('groupBy').value, groups = {};
@@ -223,11 +223,19 @@
   function csvCell(v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
   $('exportBtn').addEventListener('click', function () {
     var csv = COLS.join(',') + '\n' + sorted(db.entries).reverse().map(function (x) { return COLS.map(function (c) { return csvCell(x[c]); }).join(','); }).join('\n') + '\n';
+    var name = 'tips-' + iso(new Date()) + '.csv';
+    var done = function () { db.lastBackup = iso(new Date()); save(); renderHelp(); renderBackup(); };
+    var file = typeof File === 'function' ? new File([csv], name, { type: 'text/csv' }) : null;
+    // The share sheet (Save to Files, Mail…) is the reliable way out of an installed iPhone app.
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: 'Tip tracker backup' }).then(done).catch(function (e) { if (e.name !== 'AbortError') alert('Could not share: ' + e.message); });
+      return;
+    }
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-    a.download = 'tips-' + iso(new Date()) + '.csv';
+    a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
-    db.lastBackup = iso(new Date()); save(); renderHelp(); renderBackup();
+    done();
   });
   function parseCSV(text) {
     var rows = [], row = [], cell = '', q = false;
@@ -279,6 +287,8 @@
   }
 
   // ---- Start ----
+  var installed = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+  $('installBanner').hidden = installed || !/iPhone|iPad|Android/i.test(navigator.userAgent);
   resetForm(); renderRecent(); renderBackup();
   seg($('rangeSeg'), 'month');
   if (!db.guideSeen) { db.guideSeen = true; save(); show('help'); }

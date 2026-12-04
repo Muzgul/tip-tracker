@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Tips">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>Tip tracker</title>
 <style>
   :root { --bg:#f6f7f8; --card:#fff; --ink:#1b1f23; --muted:#5f6b76; --line:#dfe3e7; --accent:#0f766e; --warn:#b45309; --bad:#b91c1c; }
@@ -61,6 +61,7 @@
   <button id="helpBtn" aria-label="Help and guide">? Help</button>
 </header>
 <main>
+  <div id="installBanner" class="banner bad" hidden><b>Add to Home Screen before you log anything.</b> Tap Share → Add to Home Screen, then open Tip tracker from its icon. Records typed in this browser tab stay here and can be wiped.</div>
   <div id="backupBanner" class="banner" hidden></div>
 
   <!-- Log -->
@@ -147,7 +148,7 @@
       <label for="t-usemp">Is your employer an American company?</label>
       <select id="t-usemp"><option value="no">No, a Turks and Caicos (or other foreign) employer</option><option value="yes">Yes, an American employer</option></select>
       <label for="t-tipsq">Is your job one where tips are customary (tour guide, server, boat crew…)?</label>
-      <select id="t-tipsq"><option value="yes">Yes, use the tips deduction (2025–2028)</option><option value="no">No / not sure</option></select>
+      <select id="t-tipsq"><option value="no">No / not sure</option><option value="yes">Yes, and I have a valid SSN: use the tips deduction (2025–2028)</option></select>
       <label for="t-exp">Contractor business expenses this year ($)</label><input id="t-exp" type="number" min="0" inputmode="decimal" placeholder="0">
       <div class="row">
         <div><label for="t-withheld">US income tax already withheld ($)</label><input id="t-withheld" type="number" min="0" inputmode="decimal" placeholder="0"></div>
@@ -162,7 +163,7 @@
     <div class="card">
       <h2>Guide: getting started</h2>
       <ol class="guide">
-        <li><b>Add it to your home screen.</b> In Safari tap Share → Add to Home Screen (Android: menu → Install app). It then works offline and your records are kept safely.</li>
+        <li><b>Add it to your home screen first, before you log anything.</b> In Safari tap Share → Add to Home Screen (Android: menu → Install app), then open it from the new icon. On iPhone, records typed in a Safari tab stay in Safari and can be wiped after a week without use.</li>
         <li><b>Log each service right after it ends.</b> Date, what you ran, your pay for it, and the tips. Mark whether tips came in cash or by card.</li>
         <li><b>Check Totals</b> for this week, month, year or any dates you pick.</li>
         <li><b>Open Tax</b> once a month. Answer the questions once; the estimate updates as you log.</li>
@@ -176,7 +177,7 @@
       <label for="s-type">Default "paid as" for new entries</label>
       <select id="s-type"><option value="employee">Employee</option><option value="contractor">Contractor</option></select>
       <div class="row" style="margin-top:12px">
-        <button class="small" id="exportBtn">Export CSV</button>
+        <button class="small" id="exportBtn">Export / share CSV</button>
         <button class="small" id="importBtn">Import CSV</button>
         <button class="small" id="clearBtn">Delete all</button>
       </div>
@@ -204,7 +205,7 @@
       <details><summary>What the estimate leaves out (ask a pro)</summary>
         <ul><li>State tax from a US state you used to live in.</li><li>The foreign housing exclusion, the Additional Medicare tax, credits for children, and other income (interest, a spouse's pay).</li><li>Whether a social security agreement or Turks and Caicos National Insurance changes what you owe.</li><li>Head of household and married filing separately.</li></ul></details>
       <details><summary>Where do the numbers come from?</summary>
-        <p>IRS inflation adjustments for 2026 (Rev. Proc. 2025-32) and 2027 (Rev. Proc. 2026-35), the Social Security wage base from the SSA, and IRS guidance on the tips deduction, read 4 December 2026. A year with no figures uses the latest year and says so.</p></details>
+        <p>The tips deduction's phase-out ($100 per $1,000 over the limit) and adding excluded foreign income back for that limit follow the law's text; the IRS pages read did not spell them out. They only matter above $150,000. IRS inflation adjustments for 2026 (Rev. Proc. 2025-32) and 2027 (Rev. Proc. 2026-35), the Social Security wage base from the SSA, and IRS guidance on the tips deduction, read 4 December 2026. A year with no figures uses the latest year and says so.</p></details>
     </div>
   </section>
 </main>
