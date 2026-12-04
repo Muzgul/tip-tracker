@@ -508,11 +508,28 @@
   // With the phone's keyboard up, keep the app inside what is visible (Cave's visual viewport hook, made plain).
   var vv = window.visualViewport;
   if (vv) {
+    // iOS 26 gives a Home Screen app a viewport shorter than the screen (WebKit bugs 300965, 301994),
+    // which left a strip at the bottom. Installed with the keyboard down, fill the whole screen.
+    var standalone = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
     var fit = function () {
-      app.style.setProperty('--cave-h', vv.height + 'px'); app.style.setProperty('--cave-top', vv.offsetTop + 'px');
       keys();
+      var typing = app.hasAttribute('data-keys-up');
+      var full = Math.abs(window.orientation || 0) === 90 ? screen.width : screen.height;
+      var h = standalone && !typing && full > vv.height ? full : vv.height;
+      app.style.setProperty('--cave-h', h + 'px'); app.style.setProperty('--cave-top', (typing ? vv.offsetTop : 0) + 'px');
+      if (/[?&]debug/.test(location.search)) flashDebug(h);
     };
-    vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit();
+    vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); window.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
+    app.addEventListener('focusin', fit); app.addEventListener('focusout', function () { setTimeout(fit, 60); });
+    fit();
+  }
+  // ?debug shows the sizes iOS reports, to check the fit on a phone.
+  function flashDebug(h) {
+    var t = document.createElement('div'); t.style.cssText = 'position:absolute;top:0;left:0;width:300px;height:200px;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);visibility:hidden';
+    document.body.appendChild(t); var cs = getComputedStyle(t), st = cs.paddingTop, sb = cs.paddingBottom; t.remove();
+    var d = document.getElementById('dbg') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'dbg' }));
+    d.style.cssText = 'position:fixed;left:8px;top:45%;z-index:9;background:#000c;color:#0f0;font:11px monospace;padding:6px;pointer-events:none';
+    d.textContent = 'inner ' + innerHeight + ' vv ' + Math.round(vv.height) + '/' + Math.round(vv.offsetTop) + ' screen ' + screen.height + ' safe ' + st + '/' + sb + ' used ' + h + (standalone ? ' standalone' : '');
   }
   // The keyboard is up while a text field has focus (and the visible height has shrunk, on a phone).
   function keys() {

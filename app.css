@@ -70,8 +70,10 @@ details p, details li { font-size: var(--fs-small); color: var(--mut); }
 .cave[data-keys-up] .cv-switch button { padding-top: calc(6 * var(--u)); padding-bottom: calc(6 * var(--u)); }
 .cave:has(#newService:focus) .cv-switch[aria-label='Service'] { display: none; }
 /* Installed on an iPhone: clear the status bar with a little air, and keep the bottom to the home indicator's inset. */
-.cave .cv-screen { padding-top: max(calc(10 * var(--u)), calc(env(safe-area-inset-top) + 6 * var(--u))); }
+/* iOS 26 blurs a band just below the status bar, so the header sits clear of it. */
+.cave .cv-screen { padding-top: max(calc(10 * var(--u)), calc(env(safe-area-inset-top) + 16 * var(--u))); }
 /* "$" and the amount sit a little apart. */
 .amount .v { gap: calc(2 * var(--u)); }
 /* Room above the primary for the line that says what is missing, so it never sits on the controls above. */
 .cv-bottom:has(.cv-missing) { margin-top: calc(24 * var(--u)); }
+.cave[data-keys-up] .cv-screen { padding-top: max(calc(10 * var(--u)), env(safe-area-inset-top)); }

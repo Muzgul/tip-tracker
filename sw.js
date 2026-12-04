@@ -1,5 +1,5 @@
 // Offline cache. Network first so updates arrive; the cache serves when offline.
-var CACHE = 'tips-v4';
+var CACHE = 'tips-v5';
 var FILES = ['./', 'index.html', 'cave.css', 'app.css', 'app.js', 'tax.js', 'manifest.json', 'icon.svg', 'icon-180.png',
   'fonts/space-grotesk.woff2', 'fonts/inter.woff2', 'fonts/jetbrains-mono.woff2'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); })); self.skipWaiting(); });
