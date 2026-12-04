@@ -21,8 +21,7 @@
   var weekStart = function (s) { var d = parse(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); };
   var newId = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); };
   var I = {
-    back: '<path d="M15 18l-6-6 6-6"/>', plus: '<path d="M12 5v14M5 12h14"/>',
-    del: '<path d="M21 5H9l-7 7 7 7h12z"/><path d="M17 9l-6 6M11 9l6 6"/>', check: '<path d="M5 12l5 5 9-10"/>',
+    back: '<path d="M15 18l-6-6 6-6"/>', plus: '<path d="M12 5v14M5 12h14"/>', check: '<path d="M5 12l5 5 9-10"/>',
     share: '<path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6h14v-6"/>',
   };
   var icon = function (n, cls) { return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + I[n] + '</svg>'; };
@@ -45,9 +44,12 @@
   };
   var inRange = function (from, to) { return db.entries.filter(function (x) { return x.date >= from && x.date <= to; }); };
   // Services, most used first; and what was last logged (for one service, or at all).
+  // Wake to Wake's kinds of day (waketowake.tc): Ride, Explore, Fly, Take it slow.
+  var STARTERS = ['Wake charter', 'Explore · half day', 'Explore · full day', 'eFoil lesson', 'eFoil / eSurf rental', 'Clear kayak tour'];
   function services() {
     var n = {}; db.entries.forEach(function (x) { n[x.service] = (n[x.service] || 0) + 1; });
-    return Object.keys(n).sort(function (a, b) { return n[b] - n[a] || a.localeCompare(b); });
+    var used = Object.keys(n).sort(function (a, b) { return n[b] - n[a] || a.localeCompare(b); });
+    return used.concat(STARTERS.filter(function (s) { return !n[s]; }));
   }
   function lastOf(service) { var l = db.entries.filter(function (x) { return !service || x.service === service; }).sort(byDate); return l[l.length - 1]; }
 
@@ -98,22 +100,15 @@
       (x.type === 'contractor' ? 'contractor' : 'employee') + (x.note ? ' · ' + esc(x.note) : '') + '</span></span>' +
       '<span class="amt">' + money(x.tips) + ' tips<span class="cv-m">' + money(x.pay) + ' pay · ' + (x.method === 'mixed' ? 'cash+card' : x.method) + '</span></span></button>';
   }
-  function keypad() {
-    return '<div class="keypad" role="group" aria-label="Number keys">' +
-      ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'].map(function (k) {
-        return '<button data-act="key" data-v="' + k + '" aria-label="' + (k === 'del' ? 'Delete digit' : k === '.' ? 'Decimal point' : k) + '">' + (k === 'del' ? icon('del') : k) + '</button>';
-      }).join('') + '</div>';
+  // An amount is a native field with the phone's decimal keyboard.
+  function amountCard(field, label, value, note) {
+    return '<label class="amount"><span class="cv-label">' + esc(label) + (note ? ' <span class="cv-am">' + esc(note) + '</span>' : '') + '</span>' +
+      '<span class="v">$<input class="amt-in" id="amt-' + field + '" data-f="' + field + '" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0" value="' + esc(value) + '" aria-label="' + esc(label) + ' in dollars"></span></label>';
   }
-  function amountCard(field, label, value, active, note) {
-    return '<button class="amount" data-act="field" data-v="' + field + '" aria-pressed="' + active + '">' +
-      '<span class="cv-label">' + esc(label) + (note ? ' <span class="cv-am">' + esc(note) + '</span>' : '') + '</span>' +
-      '<span class="v"' + (value === '' ? ' data-empty' : '') + ' aria-live="polite">$' + (value === '' ? '0' : esc(value)) + '</span></button>';
-  }
-  function typeKey(cur, k) {
-    if (k === 'del') return cur.slice(0, -1);
-    if (k === '.') return cur.indexOf('.') >= 0 ? cur : (cur || '0') + '.';
-    if (/\.\d\d$/.test(cur) || cur.replace('.', '').length >= 7) return cur;
-    return cur === '0' ? k : cur + k;
+  function cleanAmount(v) {
+    v = v.replace(/,/g, '.').replace(/[^0-9.]/g, '');
+    var i = v.indexOf('.'); if (i >= 0) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/\./g, '').slice(0, 2);
+    return v.slice(0, 9);
   }
 
   // ---------- screens ----------
@@ -122,7 +117,7 @@
   S.home = function () {
     var t = today(), dayT = sum(inRange(t, t));
     var wk = sum(inRange(weekStart(t), t)), mo = sum(inRange(t.slice(0, 8) + '01', t));
-    var list = db.entries.slice().sort(byDate).slice(-4); // newest lowest, next to the thumb
+    var list = db.entries.slice().sort(byDate).slice(-3); // newest lowest, next to the thumb; Totals has the rest
     var installed = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
     var mobile = /iPhone|iPad|Android/i.test(navigator.userAgent);
     var days = db.lastBackup ? (Date.now() - parse(db.lastBackup)) / 864e5 : Infinity;
@@ -150,7 +145,7 @@
   // Capture: the last service, its pay and pay type, and last cash/card are filled in; you type the tips and save.
   function newDraft() {
     var last = lastOf();
-    var d = { id: null, date: today(), service: last ? last.service : '', type: db.settings.defaultType, pay: '', tips: '', method: last ? last.method : 'cash', note: '', field: 'tips', paySuggested: false, adding: !last };
+    var d = { id: null, date: today(), service: last ? last.service : '', type: db.settings.defaultType, pay: '', tips: '', method: last ? last.method : 'cash', note: '', paySuggested: false, adding: false };
     applySuggestion(d);
     return d;
   }
@@ -162,23 +157,34 @@
   S.log = function () {
     var d = state.draft;
     var names = services();
-    var chips = names.slice(0, 8).map(function (n) { return { v: n, label: n }; });
-    if (d.service && names.slice(0, 8).indexOf(d.service) < 0 && !d.adding) chips.unshift({ v: d.service, label: d.service });
+    // The chosen service first (after + new), so it is never scrolled out of view.
+    var chips = names.filter(function (n) { return n !== d.service; }).map(function (n) { return { v: n, label: n }; });
+    if (d.service && !d.adding) chips.unshift({ v: d.service, label: d.service });
     chips.unshift({ v: '__new', label: '+ new', attrs: ' data-new' });
-    var total = (+d.pay || 0) + (+d.tips || 0);
-    var missing = !d.service.trim() ? 'pick or name a service' : !total ? 'enter tips or pay' : '';
+    var sv = saveState(d);
     var wall = '<span class="cv-label">' + (d.id ? 'Editing' : 'Logging') + ' · ' + esc(longDate(d.date)) + '</span>' +
       (d.adding ? '' : '<div class="cv-heading">' + (d.service ? esc(d.service) : '<span class="cv-m">Which service?</span>') + '</div>');
     var showNote = d.id || d.noteOpen || d.note;
-    var floor = (showNote ? '<input class="field" id="note" placeholder="Note: guests, boat, hours…" value="' + esc(d.note) + '" maxlength="120">' : '') + (d.adding ? '<input class="field" id="newService" placeholder="Name the service, e.g. Snorkel trip" value="' + esc(d.service) + '" maxlength="60" autocomplete="off" enterkeyhint="done">' : '') +
+    var floor = (showNote ? '<input class="field" id="note" placeholder="Note: guests, boat, hours…" value="' + esc(d.note) + '" maxlength="120">' : '') + (d.adding ? '<input class="field" id="newService" placeholder="Name the service, e.g. Sandbar cruise" value="' + esc(d.service) + '" maxlength="60" autocomplete="off" enterkeyhint="done">' : '') +
       sw('service', chips, d.adding ? '__new' : d.service, 'Service') +
-      '<div class="amounts">' + amountCard('tips', 'Tips', d.tips, d.field === 'tips') + amountCard('pay', 'Pay', d.pay, d.field === 'pay', !d.id && d.paySuggested ? '· last' : '') + '</div>' +
+      '<div class="amounts">' + amountCard('tips', 'Tips', d.tips) + amountCard('pay', 'Pay', d.pay, !d.id && d.paySuggested ? '· last' : '') + '</div>' +
       sw('method', [{ v: 'cash', label: 'Cash tips' }, { v: 'card', label: 'Card' }, { v: 'mixed', label: 'Both' }], d.method, 'Tips paid in') +
-      keypad() +
-      bottom({ primary: { act: 'save', label: (d.id ? 'Save changes' : 'Save') + (total ? ' · ' + money(total) : ''), icon: 'check', missing: missing } }) +
+      bottom({ primary: { act: 'save', label: sv.label, icon: 'check', missing: sv.missing } }) +
       foot(word('toggleType', 'paid as ' + d.type + ' ⇄'), d.id ? word('askDelete', 'delete', 'danger') : showNote ? '' : word('openNote', '+ note'));
     return screen({ tall: true, title: d.id ? 'Edit service' : 'Log a service', right: '<button class="cv-chip" data-tone="off" data-act="date" aria-label="Change date, now ' + esc(dayName(d.date)) + '">' + esc(dayName(d.date)) + '</button>', wall: wall, floor: floor });
   };
+
+  function saveState(d) {
+    var total = (+d.pay || 0) + (+d.tips || 0);
+    return { label: (d.id ? 'Save changes' : 'Save') + (total ? ' · ' + money(total) : ''), missing: !d.service.trim() ? 'pick or name a service' : !total ? 'enter tips or pay' : '' };
+  }
+  // Typing in an amount changes only the Save button, so the field and its keyboard stay put.
+  function updateSave() {
+    var b = app.querySelector('.cv-primary[data-act=save]'); if (!b) return;
+    var sv = saveState(state.draft);
+    b.innerHTML = icon('check', 's') + esc(sv.label);
+    if (sv.missing) { b.setAttribute('aria-disabled', 'true'); b.dataset.missing = sv.missing; } else { b.removeAttribute('aria-disabled'); delete b.dataset.missing; }
+  }
 
   S.date = function () {
     var d = state.draft, pick = state.datePick || d.date, t = today();
@@ -250,7 +256,7 @@
     { key: 't-feie', q: 'Do you pass a test for the Foreign Earned Income Exclusion?', help: 'It can remove up to about $133,000 of pay and tips from income tax. Your tax home must be abroad too.',
       opts: [['bfr', 'Bona fide resident', 'Resident of Turks and Caicos for the whole tax year'], ['ppt', 'Physical presence', '330 full days abroad in any 12 months'], ['none', "No, or I'm not sure", 'Everything is taxed. The safe answer.']] },
     { key: 't-usemp', q: 'Is your employer an American company?', help: 'An American employer means Social Security and Medicare on employee pay and tips.', opts: [['yes', 'Yes, an American employer'], ['no', 'No, a Turks and Caicos or other foreign employer']] },
-    { key: 't-tipsq', q: 'Is yours a job where tips are customary?', help: 'Tour guide, server, boat crew and the like can deduct up to $25,000 of tips (2025–2028). It needs a valid Social Security number.', opts: [['yes', 'Yes, and I have a valid SSN'], ['no', 'No, or not sure']] },
+    { key: 't-tipsq', q: 'Is yours a job where tips are customary?', help: 'Charter captains and mates, eFoil and kayak guides, servers and the like can deduct up to $25,000 of tips (2025–2028). It needs a valid Social Security number.', opts: [['yes', 'Yes, and I have a valid SSN'], ['no', 'No, or not sure']] },
     { key: 'money', q: 'Any of these this year?', help: 'Expenses: contractor costs such as fuel or gear. Withheld: US income tax taken from pay. Paid: estimated tax already sent to the IRS. Leave $0 if none.' },
   ];
   var taxDone = function () { return TQ.slice(0, 4).every(function (q) { return db.tax[q.key]; }); };
@@ -316,12 +322,10 @@
       }
       if (!a[q.key]) missing = 'pick an answer';
     } else {
-      var f = state.moneyField || 't-exp';
-      floor = '<div class="amounts" style="grid-template-columns:1fr 1fr 1fr">' + amountCard('t-exp', 'Expenses', a['t-exp'] || '', f === 't-exp') +
-        amountCard('t-withheld', 'Withheld', a['t-withheld'] || '', f === 't-withheld') + amountCard('t-paid', 'Paid', a['t-paid'] || '', f === 't-paid') + '</div>' +
-        keypad();
+      floor = '<div class="amounts" style="grid-template-columns:1fr 1fr 1fr">' + amountCard('t-exp', 'Expenses', a['t-exp'] || '') +
+        amountCard('t-withheld', 'Withheld', a['t-withheld'] || '') + amountCard('t-paid', 'Paid', a['t-paid'] || '') + '</div>';
     }
-    return screen({ tall: q.key === 'money', title: 'Tax questions', wall: wall, floor: floor + bottom({ primary: { act: 'nextQ', label: last ? 'See the estimate' : 'Next', missing: missing } }) });
+    return screen({ title: 'Tax questions', wall: wall, floor: floor + bottom({ primary: { act: 'nextQ', label: last ? 'See the estimate' : 'Next', missing: missing } }) });
   };
 
   S.help = function () {
@@ -348,53 +352,49 @@
   // ---------- render and actions ----------
   function render() {
     var top = stack[stack.length - 1];
+    var ae = document.activeElement, keepFocus = ae && app.contains(ae) && ae.tagName === 'INPUT' && ae.id && top.id === state.lastId ? ae.id : null;
     var old = document.getElementById('wall');
     var keep = top.id === state.lastId && old ? old.scrollTop : null;
     app.innerHTML = S[top.id](top.params);
     var wall = document.getElementById('wall');
-    if (wall) wall.scrollTop = keep != null ? keep : (top.id === 'home' ? wall.scrollHeight : 0);
+    if (wall) wall.scrollTop = keep != null ? keep : 0;
     state.lastId = top.id;
     var ns = document.getElementById('newService');
-    if (ns) { ns.oninput = function () { state.draft.service = ns.value; refreshCapture(); }; if (state.focusNew) { ns.focus(); state.focusNew = false; } }
+    if (ns) ns.oninput = function () { state.draft.service = ns.value; var h = app.querySelector('.cv-heading'); if (h) h.textContent = ns.value; updateSave(); };
+    app.querySelectorAll('input.amt-in').forEach(function (el) {
+      el.oninput = function () {
+        var v = cleanAmount(el.value); if (v !== el.value) el.value = v;
+        if (top.id === 'taxq') state.answers[el.dataset.f] = v;
+        else { state.draft[el.dataset.f] = v; if (el.dataset.f === 'pay') state.draft.paySuggested = false; updateSave(); }
+      };
+      el.onfocus = function () { if (el.dataset.f === 'pay' && state.draft && state.draft.paySuggested) setTimeout(function () { el.setSelectionRange(0, el.value.length); }, 0); };
+      el.onkeydown = function (e) { if (e.key === 'Enter') el.blur(); };
+    });
+    var want = state.focus || keepFocus; state.focus = null;
+    if (want && document.getElementById(want)) { var f = document.getElementById(want); f.focus({ preventScroll: true }); }
     var note = document.getElementById('note'); if (note) note.oninput = function () { state.draft.note = note.value; };
     var od = document.getElementById('otherDate'); if (od) od.onchange = function () { if (od.value) { state.datePick = od.value; render(); } };
     var fd = document.getElementById('feieDays'); if (fd) fd.oninput = function () { state.answers['t-days'] = fd.value.replace(/\D/g, ''); };
     var imp = document.getElementById('importFile'); if (imp) imp.onchange = importCSV;
   }
-  // Re-render the capture screen without losing the text field being typed in.
-  function refreshCapture() {
-    var ns = document.getElementById('newService'), pos = ns && ns.selectionStart, hadFocus = ns && document.activeElement === ns;
-    render();
-    var n2 = document.getElementById('newService'); if (n2 && hadFocus) { n2.focus(); n2.setSelectionRange(pos, pos); }
-  }
 
   var act = {
     back: back, help: function () { go('help'); },
-    log: function () { state.draft = newDraft(); state.focusNew = state.draft.adding; go('log'); },
+    log: function () { state.draft = newDraft(); state.focus = state.draft.service ? 'amt-tips' : null; go('log'); },
     edit: function (v) {
       var x = db.entries.find(function (e) { return e.id === v; }); if (!x) return;
-      state.draft = { id: x.id, date: x.date, service: x.service, type: x.type, pay: x.pay ? String(x.pay) : '', tips: x.tips ? String(x.tips) : '', method: x.method, note: x.note || '', field: 'tips', paySuggested: false, adding: false };
+      state.draft = { id: x.id, date: x.date, service: x.service, type: x.type, pay: x.pay ? String(x.pay) : '', tips: x.tips ? String(x.tips) : '', method: x.method, note: x.note || '', paySuggested: false, adding: false };
       go('log');
     },
     service: function (v) {
       var d = state.draft;
-      if (v === '__new') { d.adding = true; d.service = ''; state.focusNew = true; if (!d.id) applySuggestion(d); }
-      else { d.adding = false; d.service = v; if (!d.id) applySuggestion(d); }
+      if (v === '__new') { d.adding = true; d.service = ''; state.focus = 'newService'; if (!d.id) applySuggestion(d); }
+      else { d.adding = false; d.service = v; if (!d.id) applySuggestion(d); if (!d.tips) state.focus = 'amt-tips'; }
       render();
     },
-    openNote: function () { state.draft.noteOpen = true; render(); var n = document.getElementById('note'); if (n) n.focus(); },
+    openNote: function () { state.draft.noteOpen = true; state.focus = 'note'; render(); },
     toggleType: function () { state.draft.type = state.draft.type === 'contractor' ? 'employee' : 'contractor'; render(); },
     method: function (v) { state.draft.method = v; render(); },
-    field: function (v) { if (stack[stack.length - 1].id === 'taxq') state.moneyField = v; else state.draft.field = v; render(); },
-    key: function (k) {
-      if (stack[stack.length - 1].id === 'taxq') { var f = state.moneyField || 't-exp'; state.answers[f] = typeKey(state.answers[f] || '', k); }
-      else {
-        var d = state.draft;
-        if (d.field === 'pay' && d.paySuggested) { d.paySuggested = false; if (k !== 'del') d.pay = ''; } // typing over a suggestion replaces it
-        d[d.field] = typeKey(d[d.field], k);
-      }
-      render();
-    },
     save: function () {
       var d = state.draft, total = (+d.pay || 0) + (+d.tips || 0);
       if (!d.service.trim() || !total) return;
@@ -412,7 +412,7 @@
     groupBy: function () { state.by = state.by === 'service' ? '' : 'service'; render(); },
     tax: function () { go('tax'); },
     taxYear: function (v) { state.taxYear = v; render(); },
-    taxq: function () { state.answers = Object.assign({}, db.tax); state.moneyField = 't-exp'; go('taxq', { step: 0 }); },
+    taxq: function () { state.answers = Object.assign({}, db.tax); go('taxq', { step: 0 }); },
     answer: function (v) { var q = TQ[stack[stack.length - 1].params.step]; state.answers[q.key] = v; if (q.key === 't-feie' && v === 'none') state.answers['t-days'] = ''; render(); },
     nextQ: function () {
       var top = stack[stack.length - 1], i = top.params.step, q = TQ[i];
@@ -432,6 +432,11 @@
     export: exportCSV,
   };
 
+  // Tapping a button while typing must not take focus from the field, so the keyboard stays up.
+  app.addEventListener('mousedown', function (e) {
+    var ae = document.activeElement;
+    if (e.target.closest('button') && ae && ae.tagName === 'INPUT' && app.contains(ae)) e.preventDefault();
+  });
   app.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b || !app.contains(b)) return;
     if (b.getAttribute('aria-disabled') === 'true') { showMissing(b); return; }
@@ -503,9 +508,19 @@
   // With the phone's keyboard up, keep the app inside what is visible (Cave's visual viewport hook, made plain).
   var vv = window.visualViewport;
   if (vv) {
-    var fit = function () { app.style.setProperty('--cave-h', vv.height + 'px'); app.style.setProperty('--cave-top', vv.offsetTop + 'px'); };
+    var fit = function () {
+      app.style.setProperty('--cave-h', vv.height + 'px'); app.style.setProperty('--cave-top', vv.offsetTop + 'px');
+      keys();
+    };
     vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit();
   }
+  // The keyboard is up while a text field has focus (and the visible height has shrunk, on a phone).
+  function keys() {
+    var ae = document.activeElement, typing = ae && ae.tagName === 'INPUT' && ae.type !== 'file' && ae.type !== 'date' && app.contains(ae);
+    if (typing) app.setAttribute('data-keys-up', ''); else app.removeAttribute('data-keys-up');
+  }
+  app.addEventListener('focusin', keys);
+  app.addEventListener('focusout', function () { setTimeout(keys, 50); });
   stack = [{ id: 'home', params: {} }];
   if (!db.guideSeen) { db.guideSeen = true; save(); stack.push({ id: 'help', params: {} }); }
   render();

@@ -27,17 +27,16 @@ html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: non
 
 /* Capture */
 .amounts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+.amount:focus-within { border-color: var(--am); box-shadow: inset 0 0 0 1px var(--am); background: color-mix(in srgb, var(--am) 9%, var(--pl)); }
 .amount { background: var(--pl); border: 1px solid var(--ln); border-radius: var(--r-card); padding: calc(8 * var(--u)) calc(12 * var(--u)); text-align: left; display: flex; flex-direction: column; gap: calc(2 * var(--u)); }
-.amount[aria-pressed='true'] { border-color: var(--am); box-shadow: inset 0 0 0 1px var(--am); background: color-mix(in srgb, var(--am) 9%, var(--pl)); }
 .amount .v { white-space: nowrap; font: 600 calc(22 * var(--u) * var(--t))/1 var(--f-head); letter-spacing: -.02em; }
-.amount .v[data-empty] { color: var(--ln2); }
-.amount[aria-pressed='true'] .v::after { content: ""; display: inline-block; width: 2px; height: .8em; margin-left: 3px; background: var(--am); vertical-align: -.05em; animation: blink 1s steps(1) infinite; }
-@keyframes blink { 50% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .amount[aria-pressed='true'] .v::after { animation: none; } }
-.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(6 * var(--u)); }
-.keypad button { min-height: calc(30 * var(--u)); border-radius: var(--r-key); background: var(--pl2); border: 1px solid var(--ln); font: 600 var(--fs-slab) var(--f-head); text-align: center; box-shadow: inset 0 1px 0 var(--hi); display: grid; place-items: center; }
-.keypad button:active { background: color-mix(in srgb, var(--am) 15%, var(--pl2)); }
-.field { width: 100%; box-sizing: border-box; background: var(--pl2); border: 1px solid var(--ln2); border-radius: var(--r-card); padding: calc(10 * var(--u)) calc(12 * var(--u)); color: var(--ink); font: var(--fs-body) var(--f-body); outline: 0; }
+.amount .v { display: flex; align-items: baseline; }
+.amt-in { flex: 1; min-width: 0; width: 100%; background: none; border: 0; outline: 0; padding: 0; color: var(--ink); font: inherit; letter-spacing: inherit; }
+.amt-in::placeholder { color: var(--ln2); }
+/* Keyboard up (Cave 3.5): headings, footer words and notices step aside so the fields and Save stay above the keys. */
+.cave[data-keys-up] .cv-foot, .cave[data-keys-up] .toast, .cave[data-keys-up] .cv-wall > .cv-label, .cave[data-keys-up] .cv-wall > p.cv-m { display: none; }
+.cave[data-keys-up] .cv-heading { font-size: var(--fs-title); }
+.field { width: 100%; box-sizing: border-box; font-size: max(16px, var(--fs-body)) !important; background: var(--pl2); border: 1px solid var(--ln2); border-radius: var(--r-card); padding: calc(10 * var(--u)) calc(12 * var(--u)); color: var(--ink); font: var(--fs-body) var(--f-body); outline: 0; }
 .field:focus { border-color: var(--mut); }
 .field::placeholder { color: var(--mut); }
 .cv-switch button[data-new] { border-style: dashed; border-color: var(--ln2); }
@@ -61,5 +60,12 @@ details p, details li { font-size: var(--fs-small); color: var(--mut); }
 /* the line that says what just happened (Cave's sent line), above the Floor's controls */
 .toast { text-align: center; font: 500 var(--fs-label) var(--f-mono); color: var(--gr); min-height: var(--foot-h); display: grid; place-items: center; }
 /* Floor parts that must never shrink or clip; capture screens may take more of the screen, the Wall scrolls */
-.cv-floor > .amounts, .cv-floor > .keypad, .cv-floor > .field, .cv-floor > .toast { flex: none; overflow: visible; }
+.cv-floor > .amounts, .cv-floor > .field, .cv-floor > .toast { flex: none; overflow: visible; }
 .cv-screen > .cv-floor[data-tall] { max-height: none; }
+/* Keyboard up, continued: the card shows focus (no ring inside it); tighter fields and chips; no home-indicator padding
+   over the keys (Cave); while naming a new service its chips step aside. */
+.cave .amt-in:focus-visible { outline: 0; }
+.cave[data-keys-up] .cv-screen { padding-bottom: var(--gap); }
+.cave[data-keys-up] .amount { padding: calc(5 * var(--u)) calc(12 * var(--u)); }
+.cave[data-keys-up] .cv-switch button { padding-top: calc(6 * var(--u)); padding-bottom: calc(6 * var(--u)); }
+.cave:has(#newService:focus) .cv-switch[aria-label='Service'] { display: none; }
