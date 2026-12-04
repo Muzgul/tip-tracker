@@ -518,6 +518,9 @@
   function keys() {
     var ae = document.activeElement, typing = ae && ae.tagName === 'INPUT' && ae.type !== 'file' && ae.type !== 'date' && app.contains(ae);
     if (typing) app.setAttribute('data-keys-up', ''); else app.removeAttribute('data-keys-up');
+    // iOS scrolls the page to show a field and can leave it scrolled when the keyboard closes,
+    // which pushes the header under the status bar and leaves a gap at the bottom.
+    if (!typing && (window.scrollY || document.documentElement.scrollTop)) window.scrollTo(0, 0);
   }
   app.addEventListener('focusin', keys);
   app.addEventListener('focusout', function () { setTimeout(keys, 50); });
