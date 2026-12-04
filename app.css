@@ -1,0 +1,65 @@
+/* App-only styles, built from Cave tokens (cave.css). No new colours, fonts or sizes outside the tokens. */
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #0a0f1c; }
+@media (prefers-color-scheme: light) { html, body { background: #f3f5f9; } }
+#app.cave { position: fixed; top: var(--cave-top, 0); left: 0; right: 0; height: var(--cave-h, 100dvh); max-width: 430px; margin: 0 auto; }
+[hidden] { display: none !important; }
+
+.cv-screen > .cv-wall { margin: calc(-1 * var(--gap)) calc(-1 * var(--pad-x)); padding: var(--gap) var(--pad-x); }
+.cv-head button.cv-help { border: 1px solid var(--ln); border-radius: var(--r-pill); font: 600 var(--fs-label) var(--f-mono); color: var(--mut); }
+.cv-head .cv-chip { border: 0; }
+.ic { width: var(--ic-row); height: var(--ic-row); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.ic.s { width: var(--ic-slab); height: var(--ic-slab); }
+
+/* Home */
+.money-count { font: 600 calc(56 * var(--u) * var(--t))/.9 var(--f-head); letter-spacing: -.04em; }
+.money-count[data-tone='needs'] { color: var(--am); text-shadow: 0 0 44px color-mix(in srgb, var(--am) 40%, transparent); }
+.money-count[data-tone='none'] { color: var(--ln2); }
+.money-count small { font-size: .45em; letter-spacing: 0; margin-left: 2px; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+.stats .cv-card { gap: 0; padding: calc(8 * var(--u)) calc(12 * var(--u)); }
+.stats .cv-card b { font: 600 var(--fs-title) var(--f-head); }
+.entries { display: flex; flex-direction: column; gap: calc(6 * var(--u)); }
+.entry { display: flex; justify-content: space-between; align-items: center; gap: var(--gap); width: 100%; background: var(--pl); border: 1px solid var(--ln); border-radius: var(--r-card); padding: calc(9 * var(--u)) calc(12 * var(--u)); text-align: left; }
+.entry b { font: 600 var(--fs-body) var(--f-head); display: block; }
+.entry .amt { text-align: right; white-space: nowrap; font: 600 var(--fs-body) var(--f-head); }
+.entry .amt .cv-m { font: 400 var(--fs-small) var(--f-body); display: block; }
+.day-label { margin-top: calc(4 * var(--u)); }
+
+/* Capture */
+.amounts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+.amount { background: var(--pl); border: 1px solid var(--ln); border-radius: var(--r-card); padding: calc(8 * var(--u)) calc(12 * var(--u)); text-align: left; display: flex; flex-direction: column; gap: calc(2 * var(--u)); }
+.amount[aria-pressed='true'] { border-color: var(--am); box-shadow: inset 0 0 0 1px var(--am); background: color-mix(in srgb, var(--am) 9%, var(--pl)); }
+.amount .v { white-space: nowrap; font: 600 calc(22 * var(--u) * var(--t))/1 var(--f-head); letter-spacing: -.02em; }
+.amount .v[data-empty] { color: var(--ln2); }
+.amount[aria-pressed='true'] .v::after { content: ""; display: inline-block; width: 2px; height: .8em; margin-left: 3px; background: var(--am); vertical-align: -.05em; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .amount[aria-pressed='true'] .v::after { animation: none; } }
+.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(6 * var(--u)); }
+.keypad button { min-height: calc(30 * var(--u)); border-radius: var(--r-key); background: var(--pl2); border: 1px solid var(--ln); font: 600 var(--fs-slab) var(--f-head); text-align: center; box-shadow: inset 0 1px 0 var(--hi); display: grid; place-items: center; }
+.keypad button:active { background: color-mix(in srgb, var(--am) 15%, var(--pl2)); }
+.field { width: 100%; box-sizing: border-box; background: var(--pl2); border: 1px solid var(--ln2); border-radius: var(--r-card); padding: calc(10 * var(--u)) calc(12 * var(--u)); color: var(--ink); font: var(--fs-body) var(--f-body); outline: 0; }
+.field:focus { border-color: var(--mut); }
+.field::placeholder { color: var(--mut); }
+.cv-switch button[data-new] { border-style: dashed; border-color: var(--ln2); }
+.cv-switch button[data-sug]::after { content: " ·"; color: var(--amt); }
+
+/* Totals, tax, help */
+.rows { display: flex; flex-direction: column; }
+.rows .r { display: flex; justify-content: space-between; gap: var(--gap); padding: calc(6 * var(--u)) 0; border-top: 1px solid var(--ln); }
+.rows .r:first-child { border-top: 0; }
+.rows .r > span:last-child { white-space: nowrap; font-family: var(--f-head); font-weight: 600; }
+.rows .r.total { font-weight: 700; border-top: 1px solid var(--ln2); }
+.rows .r .cv-m { display: block; }
+.notes { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: calc(4 * var(--u)); }
+.notes li { font-size: var(--fs-small); }
+.guide { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: calc(6 * var(--u)); }
+details { border-top: 1px solid var(--ln); padding: calc(8 * var(--u)) 0; }
+details:first-of-type { border-top: 0; }
+details summary { font: 600 var(--fs-body) var(--f-head); cursor: pointer; }
+details p, details li { font-size: var(--fs-small); color: var(--mut); }
+.cv-foot .danger { color: var(--rd); }
+/* the line that says what just happened (Cave's sent line), above the Floor's controls */
+.toast { text-align: center; font: 500 var(--fs-label) var(--f-mono); color: var(--gr); min-height: var(--foot-h); display: grid; place-items: center; }
+/* Floor parts that must never shrink or clip; capture screens may take more of the screen, the Wall scrolls */
+.cv-floor > .amounts, .cv-floor > .keypad, .cv-floor > .field, .cv-floor > .toast { flex: none; overflow: visible; }
+.cv-screen > .cv-floor[data-tall] { max-height: none; }

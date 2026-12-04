@@ -3,219 +3,58 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f766e">
+<meta name="theme-color" content="#0a0f1c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f5f9" media="(prefers-color-scheme: light)">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Tips">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preload" href="fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="cave.css">
+<link rel="stylesheet" href="app.css">
 <title>Tip tracker</title>
-<style>
-  :root { --bg:#f6f7f8; --card:#fff; --ink:#1b1f23; --muted:#5f6b76; --line:#dfe3e7; --accent:#0f766e; --warn:#b45309; --bad:#b91c1c; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#0f1214; --card:#181c1f; --ink:#e8ebee; --muted:#9aa5af; --line:#2a3036; --accent:#2dd4bf; --warn:#f59e0b; --bad:#f87171; } }
-  * { box-sizing: border-box; } [hidden] { display:none !important; }
-  td + td { white-space:nowrap; }
-  body { margin:0; font:16px/1.45 system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--ink); padding-bottom:calc(72px + env(safe-area-inset-bottom)); }
-  header { position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:space-between; padding:calc(10px + env(safe-area-inset-top)) 16px 10px; background:var(--accent); color:#fff; }
-  header h1 { font-size:18px; margin:0; }
-  header button { background:rgba(255,255,255,.18); color:#fff; border:0; border-radius:999px; padding:6px 12px; font:inherit; }
-  main { max-width:640px; margin:0 auto; padding:12px; }
-  section.view { display:none; } section.view.on { display:block; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
-  h2 { font-size:17px; margin:0 0 10px; } h3 { font-size:15px; margin:14px 0 6px; }
-  label { display:block; font-size:14px; color:var(--muted); margin:8px 0 3px; }
-  input, select, textarea { width:100%; font:inherit; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); }
-  .row { display:flex; gap:10px; } .row > * { flex:1; min-width:0; }
-  .seg { display:flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
-  .seg button { flex:1; border:0; background:transparent; color:var(--ink); padding:9px 4px; font:inherit; font-size:14px; }
-  .seg button.on { background:var(--accent); color:#fff; }
-  button.primary { width:100%; margin-top:12px; padding:12px; font:inherit; font-weight:600; background:var(--accent); color:#fff; border:0; border-radius:10px; }
-  button.link { background:none; border:0; color:var(--accent); font:inherit; padding:4px 0; text-decoration:underline; }
-  button.small { font:inherit; font-size:14px; padding:6px 10px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); }
-  .hint { font-size:13px; color:var(--muted); margin:4px 0 0; }
-  .entry { display:flex; justify-content:space-between; gap:10px; padding:10px 0; border-top:1px solid var(--line); }
-  .entry:first-child { border-top:0; }
-  .entry .what { font-weight:600; } .entry .meta { font-size:13px; color:var(--muted); }
-  .entry .amt { text-align:right; white-space:nowrap; }
-  .stats { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  .stat { background:var(--bg); border-radius:10px; padding:10px; } .stat b { display:block; font-size:20px; } .stat span { font-size:13px; color:var(--muted); }
-  table { width:100%; border-collapse:collapse; font-size:14px; } td, th { padding:6px 4px; border-top:1px solid var(--line); text-align:right; } td:first-child, th:first-child { text-align:left; }
-  th { color:var(--muted); font-weight:500; border-top:0; }
-  .total-row td { font-weight:700; }
-  .banner { border-left:4px solid var(--warn); background:var(--card); padding:10px 12px; border-radius:8px; margin-bottom:12px; font-size:14px; }
-  .banner.bad { border-color:var(--bad); }
-  .big { font-size:28px; font-weight:700; }
-  ul.notes { padding-left:18px; margin:6px 0; font-size:14px; } ul.notes li { margin:3px 0; }
-  nav { position:fixed; bottom:0; left:0; right:0; display:flex; background:var(--card); border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); z-index:2; }
-  nav button { flex:1; border:0; background:none; color:var(--muted); font:inherit; font-size:13px; padding:10px 0 12px; }
-  nav button.on { color:var(--accent); font-weight:700; }
-  nav button i { display:block; font-style:normal; font-size:20px; }
-  details { border-top:1px solid var(--line); padding:8px 0; } details summary { cursor:pointer; font-weight:600; }
-  details p, details li { font-size:14px; }
-  .empty { color:var(--muted); text-align:center; padding:20px 0; }
-  ol.guide li { margin:6px 0; }
-</style>
 </head>
 <body>
-<header>
-  <h1 id="title">Tip tracker</h1>
-  <button id="helpBtn" aria-label="Help and guide">? Help</button>
-</header>
-<main>
-  <div id="installBanner" class="banner bad" hidden><b>Add to Home Screen before you log anything.</b> Tap Share → Add to Home Screen, then open Tip tracker from its icon. Records typed in this browser tab stay here and can be wiped.</div>
-  <div id="backupBanner" class="banner" hidden></div>
+<div id="app" class="cave"></div>
 
-  <!-- Log -->
-  <section class="view on" id="v-log">
-    <form class="card" id="entryForm" autocomplete="off">
-      <h2 id="formTitle">Add a service</h2>
-      <div class="row">
-        <div><label for="f-date">Date</label><input type="date" id="f-date" required></div>
-        <div><label for="f-service">Service</label><input id="f-service" list="services" placeholder="e.g. Snorkel trip" required></div>
-      </div>
-      <datalist id="services"></datalist>
-      <label>Paid as</label>
-      <div class="seg" id="f-type">
-        <button type="button" data-v="employee">Employee</button>
-        <button type="button" data-v="contractor">Contractor</button>
-      </div>
-      <p class="hint">Employee: an employer pays you a wage. Contractor: you're paid per job with nothing withheld. Not sure? Tap Help.</p>
-      <div class="row">
-        <div><label for="f-pay">Pay or salary ($)</label><input id="f-pay" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></div>
-        <div><label for="f-tips">Tips ($)</label><input id="f-tips" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></div>
-      </div>
-      <label>Tips paid in</label>
-      <div class="seg" id="f-method">
-        <button type="button" data-v="cash">Cash</button>
-        <button type="button" data-v="card">Card</button>
-        <button type="button" data-v="mixed">Both</button>
-      </div>
-      <label for="f-note">Note (optional)</label><input id="f-note" placeholder="Guests, boat, hours…">
-      <button class="primary" type="submit" id="saveBtn">Save</button>
-      <button class="link" type="button" id="cancelEdit" hidden>Cancel edit</button>
-    </form>
-    <div class="card">
-      <h2>Recent</h2>
-      <div id="recent"></div>
-    </div>
-  </section>
+<!-- Help text, shown on the Help screen. -->
+<template id="helpText">
+  <div class="cv-card">
+    <span class="cv-label">Guide</span>
+    <ol class="guide">
+      <li><b>Add it to your Home Screen first.</b> In Safari tap Share → Add to Home Screen, then open Tips from the new icon. Records typed in a Safari tab stay in Safari and can be wiped after a week without use.</li>
+      <li><b>Log each service when it ends.</b> Tap <b>Log a service</b>. Your last service, its pay and cash or card are filled in for you: type the tips and tap Save.</li>
+      <li><b>Tap any entry</b> to fix or delete it. The date is the chip at the top right of the log screen.</li>
+      <li><b>Totals</b> shows this week, month, year or everything, with a breakdown.</li>
+      <li><b>Tax</b> asks five questions once, then estimates your US tax as you log.</li>
+      <li><b>Back up</b> with Share CSV every few weeks. Your records live only on this phone.</li>
+    </ol>
+  </div>
+  <div class="cv-card">
+    <span class="cv-label">Help</span>
+    <details><summary>Employee or contractor?</summary>
+      <p><b>Employee:</b> an employer sets your hours and pays a wage or salary. <b>Contractor:</b> you're paid per job or trip and nothing is held back for tax. You can be both; each entry remembers which. Unsure? A tax professional can decide from your contract.</p></details>
+    <details><summary>Do cash tips count?</summary>
+      <p>Yes. All tips, cash or card, are taxable income for a US person, even when earned abroad. Logging them here is the daily tip record the IRS expects.</p></details>
+    <details><summary>The Foreign Earned Income Exclusion</summary>
+      <p>A US citizen or resident working abroad can leave up to $132,900 (2026) or $137,300 (2027) of foreign pay and tips out of income tax, on Form 2555. Your tax home must be abroad and you must pass one test: <b>physical presence</b> (330 full days abroad in any 12 months) or <b>bona fide residence</b> (a resident of Turks and Caicos for a whole tax year). Income above the exclusion is taxed at the higher rates it would have had anyway, which the estimate applies.</p></details>
+    <details><summary>Self-employment tax</summary>
+      <p>As a contractor you owe 15.3% Social Security and Medicare on 92.35% of your profit. The exclusion does <b>not</b> remove it. This is often the biggest surprise for contractors abroad.</p></details>
+    <details><summary>The tips deduction (2025–2028)</summary>
+      <p>Workers in jobs where tips are customary can deduct up to $25,000 of tips from income tax. It needs a valid Social Security number, joint filing if married, and the tips reported (pay slip, 1099, or Form 4137). It does not reduce Social Security or Medicare tax. Tips already removed by the exclusion can't be deducted again. Its phase-out ($100 per $1,000 over $150,000, or $300,000 joint, counting excluded income) follows the law's text; the IRS pages read did not spell it out.</p></details>
+    <details><summary>Do I have to file?</summary>
+      <p>Usually yes, even when the exclusion means you owe nothing: you file to claim it. You must file if your gross income reaches the standard deduction, or your contractor profit is $400 or more. Living abroad you get an automatic extension to June 15, but interest on tax owed runs from April 15.</p></details>
+    <details><summary>Paying during the year</summary>
+      <p>If you expect to owe $1,000 or more, the IRS expects quarterly estimated payments (Form 1040-ES) on April 15, June 15, September 15 and January 15.</p></details>
+    <details><summary>What the estimate leaves out</summary>
+      <p>State tax from a US state you used to live in; the foreign housing exclusion; the Additional Medicare tax; credits; other income such as interest or a spouse's pay; social security agreements and Turks and Caicos National Insurance; head of household and married filing separately. Ask a tax professional about these.</p></details>
+    <details><summary>Where the numbers come from</summary>
+      <p>IRS inflation adjustments for 2026 (Rev. Proc. 2025-32) and 2027 (Rev. Proc. 2026-35), the SSA's Social Security wage base, and IRS guidance on the tips deduction, read 4 December 2026. A year with no figures uses the latest year and says so.</p></details>
+  </div>
+</template>
 
-  <!-- Totals -->
-  <section class="view" id="v-totals">
-    <div class="card">
-      <h2>Totals</h2>
-      <div class="seg" id="rangeSeg">
-        <button type="button" data-v="week">This week</button>
-        <button type="button" data-v="month">This month</button>
-        <button type="button" data-v="year">This year</button>
-        <button type="button" data-v="custom">Pick dates</button>
-      </div>
-      <div class="row" id="customRange" hidden>
-        <div><label for="r-from">From</label><input type="date" id="r-from"></div>
-        <div><label for="r-to">To</label><input type="date" id="r-to"></div>
-      </div>
-      <p class="hint" id="rangeLabel"></p>
-      <div class="stats" id="stats"></div>
-    </div>
-    <div class="card">
-      <div class="row" style="align-items:center"><h2 style="margin:0">Breakdown</h2>
-        <select id="groupBy" style="flex:0 0 auto;width:auto"><option value="week">By week</option><option value="month" selected>By month</option><option value="service">By service</option></select></div>
-      <div id="breakdown"></div>
-    </div>
-    <div class="card">
-      <h2>Entries in this range</h2>
-      <div id="rangeList"></div>
-    </div>
-  </section>
-
-  <!-- Tax -->
-  <section class="view" id="v-tax">
-    <div class="banner"><b>An estimate, not tax advice.</b> It shows how US federal tax works on this income, with every assumption listed. Check it with a tax professional before you file or pay.</div>
-    <div class="card">
-      <h2>Your situation</h2>
-      <div class="row">
-        <div><label for="t-year">Tax year</label><select id="t-year"></select></div>
-        <div><label for="t-filing">Filing status</label><select id="t-filing"><option value="single">Single</option><option value="mfj">Married, filing jointly</option></select></div>
-      </div>
-      <p class="hint" id="t-income"></p>
-      <label for="t-feie">Foreign Earned Income Exclusion test</label>
-      <select id="t-feie">
-        <option value="none">I don't pass a test / not sure</option>
-        <option value="ppt">Physical presence: 330 full days abroad in 12 months</option>
-        <option value="bfr">Bona fide resident of Turks and Caicos for the whole tax year</option>
-      </select>
-      <p class="hint">The exclusion can remove up to about $133,000 of pay and tips from income tax. You must pass one of the two tests and your tax home must be abroad. See Help.</p>
-      <div id="daysWrap"><label for="t-days">Days of this tax year inside your qualifying period</label><input id="t-days" type="number" min="0" max="366" inputmode="numeric" placeholder="All year"><p class="hint">Leave empty if the whole year counts. A partial year shrinks the exclusion.</p></div>
-      <label for="t-usemp">Is your employer an American company?</label>
-      <select id="t-usemp"><option value="no">No, a Turks and Caicos (or other foreign) employer</option><option value="yes">Yes, an American employer</option></select>
-      <label for="t-tipsq">Is your job one where tips are customary (tour guide, server, boat crew…)?</label>
-      <select id="t-tipsq"><option value="no">No / not sure</option><option value="yes">Yes, and I have a valid SSN: use the tips deduction (2025–2028)</option></select>
-      <label for="t-exp">Contractor business expenses this year ($)</label><input id="t-exp" type="number" min="0" inputmode="decimal" placeholder="0">
-      <div class="row">
-        <div><label for="t-withheld">US income tax already withheld ($)</label><input id="t-withheld" type="number" min="0" inputmode="decimal" placeholder="0"></div>
-        <div><label for="t-paid">Estimated payments made ($)</label><input id="t-paid" type="number" min="0" inputmode="decimal" placeholder="0"></div>
-      </div>
-    </div>
-    <div id="taxOut"></div>
-  </section>
-
-  <!-- Help -->
-  <section class="view" id="v-help">
-    <div class="card">
-      <h2>Guide: getting started</h2>
-      <ol class="guide">
-        <li><b>Add it to your home screen first, before you log anything.</b> In Safari tap Share → Add to Home Screen (Android: menu → Install app), then open it from the new icon. On iPhone, records typed in a Safari tab stay in Safari and can be wiped after a week without use.</li>
-        <li><b>Log each service right after it ends.</b> Date, what you ran, your pay for it, and the tips. Mark whether tips came in cash or by card.</li>
-        <li><b>Check Totals</b> for this week, month, year or any dates you pick.</li>
-        <li><b>Open Tax</b> once a month. Answer the questions once; the estimate updates as you log.</li>
-        <li><b>Back up</b> with Export (below) every few weeks. Your records live only on this phone.</li>
-      </ol>
-      <button class="small" id="showGuide">Show this guide again on next open</button>
-    </div>
-    <div class="card">
-      <h2>Your data</h2>
-      <p class="hint" id="dataInfo"></p>
-      <label for="s-type">Default "paid as" for new entries</label>
-      <select id="s-type"><option value="employee">Employee</option><option value="contractor">Contractor</option></select>
-      <div class="row" style="margin-top:12px">
-        <button class="small" id="exportBtn">Export / share CSV</button>
-        <button class="small" id="importBtn">Import CSV</button>
-        <button class="small" id="clearBtn">Delete all</button>
-      </div>
-      <input type="file" id="importFile" accept=".csv,text/csv" hidden>
-      <p class="hint">Export makes a spreadsheet file you can keep in Files, email to yourself, or give to a tax preparer. Import adds rows from a file made by Export.</p>
-    </div>
-    <div class="card">
-      <h2>Help</h2>
-      <details><summary>Employee or contractor?</summary>
-        <p><b>Employee:</b> an employer sets your hours, pays a regular wage or salary, and may give you a pay slip. <b>Contractor:</b> you're paid per job or per trip, you choose how to do the work, and nothing is held back for tax. Some people are both: pick per entry. Unsure? A tax professional can decide from your contract.</p></details>
-      <details><summary>Do cash tips count?</summary>
-        <p>Yes. All tips, cash or card, are taxable income for a US person, even when earned abroad. Logging them here gives you the record the IRS expects (a daily tip record).</p></details>
-      <details><summary>The Foreign Earned Income Exclusion (FEIE)</summary>
-        <p>A US citizen or resident working abroad can leave up to $132,900 (2026) or $137,300 (2027) of foreign pay and tips out of income tax, claimed on Form 2555. You must have your tax home abroad and pass one test:</p>
-        <ul><li><b>Physical presence:</b> in foreign countries for at least 330 full days in any 12-month period.</li><li><b>Bona fide residence:</b> a resident of Turks and Caicos for a whole tax year.</li></ul>
-        <p>Income above the exclusion is taxed at the higher rates it would have had anyway (the "stacking" rule), which the estimate applies.</p></details>
-      <details><summary>Self-employment tax</summary>
-        <p>As a contractor you owe 15.3% Social Security and Medicare tax on 92.35% of your profit. The FEIE does <b>not</b> remove it. This is often the biggest surprise for contractors abroad.</p></details>
-      <details><summary>The tips deduction (2025–2028)</summary>
-        <p>Workers in jobs where tips are customary can deduct up to $25,000 of tips from income tax. It needs a valid Social Security number, joint filing if married, and the tips reported (pay slip, 1099, or Form 4137). It shrinks above $150,000 of income ($300,000 joint). It does not reduce Social Security or Medicare tax. Tips already removed by the FEIE can't be deducted again, so the estimate only uses the part that isn't excluded.</p></details>
-      <details><summary>Do I have to file?</summary>
-        <p>Usually yes, even if the exclusion means you owe nothing: you file to claim it. You must file if your gross income reaches the standard deduction, or if your contractor profit is $400 or more. People abroad get an automatic extension to June 15, but interest on any tax owed runs from April 15.</p></details>
-      <details><summary>Paying during the year</summary>
-        <p>If you expect to owe $1,000 or more, the IRS expects quarterly estimated payments (Form 1040-ES) on April 15, June 15, September 15 and January 15. Paying late adds a small penalty.</p></details>
-      <details><summary>What the estimate leaves out (ask a pro)</summary>
-        <ul><li>State tax from a US state you used to live in.</li><li>The foreign housing exclusion, the Additional Medicare tax, credits for children, and other income (interest, a spouse's pay).</li><li>Whether a social security agreement or Turks and Caicos National Insurance changes what you owe.</li><li>Head of household and married filing separately.</li></ul></details>
-      <details><summary>Where do the numbers come from?</summary>
-        <p>The tips deduction's phase-out ($100 per $1,000 over the limit) and adding excluded foreign income back for that limit follow the law's text; the IRS pages read did not spell them out. They only matter above $150,000. IRS inflation adjustments for 2026 (Rev. Proc. 2025-32) and 2027 (Rev. Proc. 2026-35), the Social Security wage base from the SSA, and IRS guidance on the tips deduction, read 4 December 2026. A year with no figures uses the latest year and says so.</p></details>
-    </div>
-  </section>
-</main>
-<nav>
-  <button data-view="log" class="on"><i>＋</i>Log</button>
-  <button data-view="totals"><i>Σ</i>Totals</button>
-  <button data-view="tax"><i>$</i>Tax</button>
-  <button data-view="help"><i>?</i>Help</button>
-</nav>
 <script src="tax.js"></script>
 <script src="app.js"></script>
 </body>
